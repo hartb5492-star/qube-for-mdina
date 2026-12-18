@@ -1,0 +1,1807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@400;600&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Piece by Piece ❤️</title>
+
+<!-- ============================================================
+     GOOGLE FONTS — Poppins (body/UI), Playfair Display (titles),
+     Great Vibes (romantic script headings)
+     ============================================================ -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,600&family=Great+Vibes&display=swap" rel="stylesheet">
+
+<!-- Optional lightweight confetti library for the finale burst.
+     If the CDN is unreachable, our own JS confetti fallback still runs. -->
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js" defer></script>
+
+<style>
+/* =====================================================================
+   1. DESIGN TOKENS
+   ===================================================================== */
+:root{
+  --navy-deep:#0a0e1f;
+  --navy-soft:#12132b;
+  --purple-deep:#241638;
+  --purple-mid:#3a2258;
+  --pink-soft:#ffb3d1;
+  --pink-rose:#ff5e9e;
+  --gold:#f0c987;
+  --white:#fff9fb;
+  --glass-bg:rgba(255,255,255,0.06);
+  --glass-border:rgba(255,255,255,0.18);
+  --glow-pink:0 0 40px rgba(255,94,158,0.45);
+  --glow-gold:0 0 30px rgba(240,201,135,0.5);
+  --font-body:'Poppins',sans-serif;
+  --font-title:'Playfair Display',serif;
+  --font-script:'Great Vibes',cursive;
+  --ease-lux: cubic-bezier(.22,1,.36,1);
+}
+
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{
+  margin:0; padding:0; width:100%; height:100%;
+  overflow-x:hidden;
+  background:var(--navy-deep);
+  font-family:var(--font-body);
+  color:var(--white);
+  -webkit-font-smoothing:antialiased;
+}
+::selection{ background:var(--pink-rose); color:#fff; }
+button{ font-family:inherit; }
+a{ color:inherit; }
+
+/* Respect reduced motion preference */
+@media (prefers-reduced-motion:reduce){
+  *{ animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; }
+}
+
+/* =====================================================================
+   2. GLOBAL ANIMATED BACKDROP
+   A soft moving gradient sits behind every screen, plus a persistent
+   canvas layer used for hearts / sparkles / particles.
+   ===================================================================== */
+#backdrop{
+  position:fixed; inset:0; z-index:0;
+  background:
+    radial-gradient(circle at 20% 20%, var(--purple-mid), transparent 55%),
+    radial-gradient(circle at 80% 30%, var(--purple-deep), transparent 60%),
+    radial-gradient(circle at 50% 90%, #401b3a, transparent 60%),
+    linear-gradient(160deg, var(--navy-deep), var(--navy-soft) 45%, var(--purple-deep));
+  background-size:180% 180%, 180% 180%, 180% 180%, 100% 100%;
+  animation:driftGradient 22s ease-in-out infinite alternate;
+}
+@keyframes driftGradient{
+  0%{ background-position:0% 0%, 100% 0%, 50% 100%, 0 0; }
+  100%{ background-position:30% 30%, 70% 40%, 40% 70%, 0 0; }
+}
+#fx-canvas{ position:fixed; inset:0; z-index:1; pointer-events:none; }
+
+/* Light rays used during the puzzle screen */
+.light-rays{
+  position:fixed; inset:0; z-index:1; pointer-events:none; opacity:.35; mix-blend-mode:screen;
+  background:
+    conic-gradient(from 200deg at 30% -10%, transparent 0deg, rgba(255,200,230,0.18) 8deg, transparent 20deg 360deg);
+  animation:rayRotate 40s linear infinite;
+}
+@keyframes rayRotate{ to{ transform:rotate(360deg); } }
+
+/* =====================================================================
+   3. SCREEN SCAFFOLDING
+   ===================================================================== */
+.screen{
+  position:relative; z-index:2;
+  min-height:100vh; width:100%;
+  display:flex; align-items:center; justify-content:center;
+  padding:24px;
+  opacity:0; visibility:hidden;
+  transform:scale(1.02);
+  transition:opacity .9s var(--ease-lux), transform .9s var(--ease-lux);
+  position:absolute; inset:0;
+}
+.screen.active{ opacity:1; visibility:visible; transform:scale(1); position:relative; }
+.screen.leaving{ opacity:0; transform:scale(0.97); }
+
+.glass-card{
+  background:var(--glass-bg);
+  border:1px solid var(--glass-border);
+  backdrop-filter:blur(18px) saturate(140%);
+  -webkit-backdrop-filter:blur(18px) saturate(140%);
+  border-radius:28px;
+  box-shadow:0 8px 60px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08);
+  padding:48px 40px;
+  text-align:center;
+  max-width:560px; width:100%;
+  animation:cardFloat 5s ease-in-out infinite;
+}
+@keyframes cardFloat{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-8px); } }
+
+/* =====================================================================
+   4. SCREEN 1 — LOADING
+   ===================================================================== */
+#loading-screen{ flex-direction:column; gap:28px; }
+.loader-heart{
+  width:70px; height:70px; position:relative; margin:0 auto;
+  animation:heartbeat 1.4s ease-in-out infinite;
+}
+.loader-heart svg{ width:100%; height:100%; filter:drop-shadow(0 0 18px rgba(255,94,158,.7)); }
+@keyframes heartbeat{ 0%,100%{ transform:scale(1); } 25%{ transform:scale(1.15); } 40%{ transform:scale(0.95); } 55%{ transform:scale(1.1); } }
+
+.typewriter-wrap{ font-family:var(--font-title); font-style:italic; font-size:clamp(18px,3vw,26px); letter-spacing:.3px; min-height:34px; }
+.typewriter-wrap .cursor{ display:inline-block; width:2px; background:var(--pink-soft); margin-left:2px; animation:blink 0.9s steps(1) infinite; }
+@keyframes blink{ 50%{ opacity:0; } }
+
+.progress-track{
+  width:min(320px,80vw); height:6px; border-radius:6px; overflow:hidden;
+  background:rgba(255,255,255,0.08); box-shadow:inset 0 0 6px rgba(0,0,0,.4);
+}
+.progress-fill{
+  height:100%; width:0%; border-radius:6px;
+  background:linear-gradient(90deg,var(--pink-rose),var(--gold));
+  box-shadow:var(--glow-pink);
+  transition:width .25s linear;
+}
+
+/* =====================================================================
+   5. SCREEN 2 — WELCOME
+   ===================================================================== */
+#welcome-screen .title{
+  font-family:var(--font-script); font-size:clamp(34px,6vw,58px);
+  color:var(--pink-soft); text-shadow:var(--glow-pink); margin:0 0 6px;
+}
+#welcome-screen .subtitle{
+  font-family:var(--font-body); font-weight:300; line-height:1.6; opacity:.85;
+  font-size:clamp(14px,2vw,16px); margin:0 0 30px; white-space:pre-line;
+}
+.lux-btn{
+  position:relative; overflow:hidden; cursor:pointer; isolation:isolate;
+  border:none; border-radius:999px; padding:16px 46px;
+  font-size:15px; letter-spacing:1.5px; text-transform:uppercase; font-weight:600;
+  color:#2a0f1f;
+  background:linear-gradient(120deg,var(--gold),var(--pink-soft) 60%,var(--pink-rose));
+  box-shadow:var(--glow-pink);
+  transition:transform .35s var(--ease-lux), box-shadow .35s var(--ease-lux);
+}
+.lux-btn:hover{ transform:translateY(-3px) scale(1.045); box-shadow:0 0 55px rgba(255,94,158,.75); }
+.lux-btn:active{ transform:translateY(0) scale(0.97); }
+.lux-btn .ripple{
+  position:absolute; border-radius:50%; background:rgba(255,255,255,0.55);
+  transform:scale(0); animation:rippleGo .6s ease-out forwards; pointer-events:none;
+}
+@keyframes rippleGo{ to{ transform:scale(3.4); opacity:0; } }
+
+/* =====================================================================
+   6. PUZZLE SCREEN
+   ===================================================================== */
+#puzzle-screen{ flex-direction:column; gap:18px; padding-top:36px; padding-bottom:36px; }
+.puzzle-heading{ font-family:var(--font-title); font-style:italic; font-size:clamp(16px,2.4vw,20px); opacity:.9; text-align:center; animation:headingFloat 4s ease-in-out infinite; }
+@keyframes headingFloat{ 0%,100%{ transform:translateY(0); opacity:.9; } 50%{ transform:translateY(-4px); opacity:1; } }
+
+.puzzle-toolbar{
+  display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:wrap;
+}
+.progress-counter{
+  font-family:var(--font-body); font-weight:600; font-size:15px;
+  display:flex; align-items:center; gap:8px;
+  background:var(--glass-bg); border:1px solid var(--glass-border);
+  padding:8px 18px; border-radius:999px; backdrop-filter:blur(10px);
+}
+.progress-counter .num{ display:inline-block; min-width:20px; text-align:right; color:var(--gold); }
+
+.hint-btn{
+  display:flex; align-items:center; gap:8px;
+  border:1px solid var(--glass-border); border-radius:999px;
+  background:var(--glass-bg); backdrop-filter:blur(10px);
+  color:var(--white); padding:8px 18px; cursor:pointer;
+  font-size:14px; font-weight:600; letter-spacing:.4px;
+  box-shadow:0 6px 24px rgba(0,0,0,.35);
+  transition:transform .35s var(--ease-lux), box-shadow .35s ease, opacity .3s ease;
+}
+.hint-btn:hover:not(:disabled){ transform:translateY(-2px) scale(1.04); box-shadow:var(--glow-gold); }
+.hint-btn:disabled{ opacity:.45; cursor:not-allowed; }
+.hint-btn .hint-count{
+  min-width:22px; height:22px; border-radius:50%;
+  background:linear-gradient(135deg,var(--gold),var(--pink-rose));
+  color:#2a0f1f; font-size:12px; font-weight:700;
+  display:flex; align-items:center; justify-content:center;
+}
+.hint-btn.shake{ animation:hintShake .5s ease; }
+@keyframes hintShake{ 0%,100%{ transform:translateX(0); } 20%,60%{ transform:translateX(-4px); } 40%,80%{ transform:translateX(4px); } }
+
+#puzzle-wrap{
+  position:relative;
+  width:min(78vh, 92vw);
+  aspect-ratio:9/16;
+  max-height:70vh;
+}
+#puzzle-container{
+  position:relative; width:100%; height:100%;
+  border-radius:20px; overflow:visible;
+  box-shadow:0 20px 70px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.06);
+  background:rgba(0,0,0,.25);
+  transform-style:preserve-3d;
+  perspective:900px;
+  transition:transform .6s var(--ease-lux), filter .6s ease;
+}
+#puzzle-container.hint-active{ transform:scale(1.02); filter:brightness(1.08); }
+/* faint outline of the target grid, purely decorative */
+#slot-grid{
+  position:absolute; inset:0; display:grid;
+  grid-template-columns:repeat(4,1fr); grid-template-rows:repeat(4,1fr);
+  border-radius:20px; overflow:hidden; pointer-events:none;
+}
+#slot-grid .slot-cell{
+  border:1px solid rgba(255,255,255,0.06);
+  transition:background .3s ease, box-shadow .3s ease;
+}
+#slot-grid .slot-cell.hint-target{
+  background:rgba(240,201,135,.12);
+  box-shadow:inset 0 0 28px rgba(240,201,135,.45);
+  animation:slotPulse 1.1s ease-in-out infinite;
+}
+@keyframes slotPulse{
+  0%,100%{ box-shadow:inset 0 0 18px rgba(240,201,135,.35); }
+  50%{ box-shadow:inset 0 0 36px rgba(255,94,158,.55); }
+}
+
+.piece{
+  position:absolute;
+  width:25%; height:25%;
+  border-radius:10px;
+  background-repeat:no-repeat;
+  box-shadow:0 6px 16px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.12);
+  cursor:grab;
+  touch-action:none;
+  transition:left .42s var(--ease-lux), top .42s var(--ease-lux), box-shadow .3s ease, filter .3s ease, transform .32s var(--ease-lux);
+  will-change:left,top,transform;
+}
+.piece:hover:not(.locked){ filter:brightness(1.08); box-shadow:0 8px 24px rgba(255,150,190,.35), inset 0 0 0 1px rgba(255,255,255,.25); }
+.piece.entering{
+  animation:pieceEnter .7s var(--ease-lux) both;
+}
+@keyframes pieceEnter{
+  0%{ opacity:0; transform:scale(.6) rotate(var(--spin,8deg)) translateY(30px); filter:blur(4px); }
+  70%{ transform:scale(1.04) rotate(0deg) translateY(-3px); filter:blur(0); }
+  100%{ opacity:1; transform:scale(1) translateY(0); }
+}
+.piece.dragging{
+  cursor:grabbing; z-index:500 !important;
+  transition:box-shadow .2s ease, filter .2s ease;
+  box-shadow:0 32px 56px rgba(0,0,0,.6), 0 0 40px rgba(255,150,190,.5);
+  filter:brightness(1.14) saturate(1.1);
+  transform:scale(1.08) rotate(var(--tilt,0deg)) translateZ(24px);
+}
+.piece.hint-highlight{
+  z-index:480 !important;
+  animation:hintPiecePulse 1s ease-in-out infinite;
+  box-shadow:0 0 0 3px var(--gold), 0 0 32px rgba(240,201,135,.7);
+}
+@keyframes hintPiecePulse{
+  0%,100%{ filter:brightness(1.1); transform:scale(1.03); }
+  50%{ filter:brightness(1.25); transform:scale(1.06); }
+}
+.piece.hint-flying{
+  z-index:520 !important;
+  transition:left .85s cubic-bezier(.34,1.2,.64,1), top .85s cubic-bezier(.34,1.2,.64,1), transform .85s ease, filter .85s ease !important;
+  filter:brightness(1.2);
+  transform:scale(1.05);
+}
+.piece.locked{
+  cursor:default;
+  box-shadow:0 0 0 2px var(--gold), 0 0 24px rgba(240,201,135,.55);
+  animation:lockSnap .55s cubic-bezier(.2,.9,.3,1.2);
+}
+@keyframes lockSnap{
+  0%{ transform:scale(1.12); }
+  60%{ transform:scale(.97); }
+  100%{ transform:scale(1); }
+}
+.piece.settling{
+  animation:pieceSettle .32s cubic-bezier(.2,.85,.25,1.1);
+}
+@keyframes pieceSettle{
+  0%{ transform:scale(1.05) translateY(-2px); }
+  100%{ transform:scale(1) translateY(0); }
+}
+.piece.locked::after{
+  content:''; position:absolute; inset:0; border-radius:10px;
+  animation:lockedGlow 1.8s ease-in-out infinite;
+}
+@keyframes lockedGlow{ 0%,100%{ box-shadow:inset 0 0 0px rgba(255,255,255,0); } 50%{ box-shadow:inset 0 0 18px rgba(255,255,255,.2); } }
+
+/* sparkle burst + heart pop shown at a piece's location on correct placement */
+.burst-sparkle{
+  position:absolute; width:6px; height:6px; border-radius:50%;
+  background:radial-gradient(circle,var(--gold),transparent 70%);
+  pointer-events:none; z-index:600;
+  animation:sparkleOut .7s ease-out forwards;
+}
+@keyframes sparkleOut{ to{ transform:translate(var(--dx),var(--dy)) scale(0); opacity:0; } }
+.heart-pop{
+  position:absolute; z-index:601; pointer-events:none;
+  font-size:22px; color:var(--pink-rose);
+  animation:heartPop .8s var(--ease-lux) forwards;
+}
+@keyframes heartPop{ 0%{ transform:translateY(0) scale(.4); opacity:0; } 30%{ opacity:1; } 100%{ transform:translateY(-46px) scale(1.3); opacity:0; } }
+
+.hint-ghost{
+  position:absolute; width:25%; height:25%; border-radius:10px;
+  pointer-events:none; z-index:350; opacity:0;
+  border:2px dashed rgba(240,201,135,.85);
+  box-shadow:0 0 30px rgba(240,201,135,.5), inset 0 0 20px rgba(255,255,255,.15);
+  background-repeat:no-repeat;
+  animation:ghostReveal 2.2s var(--ease-lux) forwards;
+}
+@keyframes ghostReveal{
+  0%{ opacity:0; transform:scale(.85); }
+  20%,75%{ opacity:.55; transform:scale(1); }
+  100%{ opacity:0; transform:scale(1.05); }
+}
+.hint-trail{
+  position:absolute; width:8px; height:8px; border-radius:50%;
+  background:radial-gradient(circle,var(--gold),transparent 70%);
+  pointer-events:none; z-index:340;
+  animation:trailFly .85s ease-out forwards;
+}
+@keyframes trailFly{ to{ transform:translate(var(--tx),var(--ty)) scale(0); opacity:0; } }
+
+/* romantic message toast */
+#message-toast{
+  position:fixed; left:50%; top:14%; transform:translate(-50%,-10px);
+  z-index:50; pointer-events:none;
+  font-family:var(--font-script); font-size:clamp(22px,4vw,32px);
+  color:var(--white); text-shadow:0 0 22px rgba(255,150,190,.8);
+  opacity:0; transition:opacity .5s ease, transform .5s ease;
+  text-align:center; padding:0 20px; max-width:90vw;
+}
+#message-toast.show{ opacity:1; transform:translate(-50%,0); }
+
+/* =====================================================================
+   7. COMPLETION OVERLAY
+   ===================================================================== */
+#completion-overlay{
+  position:fixed; inset:0; z-index:80; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:18px;
+  opacity:0; pointer-events:none; transition:opacity .8s ease;
+  background:radial-gradient(circle at 50% 45%, rgba(255,150,190,.22), rgba(10,14,31,.92) 72%);
+}
+#completion-overlay.show{ opacity:1; pointer-events:all; }
+.completion-text{
+  font-family:var(--font-script); font-size:clamp(36px,7vw,56px);
+  color:var(--pink-soft); text-shadow:var(--glow-pink);
+  opacity:0; transform:scale(.7) translateY(20px);
+  transition:opacity .6s ease, transform .8s var(--ease-lux);
+}
+#completion-overlay.show .completion-text{
+  opacity:1; transform:scale(1) translateY(0);
+  transition-delay:.15s;
+}
+.completion-sub{
+  font-family:var(--font-title); font-style:italic; font-size:clamp(14px,2.5vw,18px);
+  opacity:0; transform:translateY(12px);
+  transition:opacity .6s ease .4s, transform .6s ease .4s;
+  color:rgba(255,249,251,.8);
+}
+#completion-overlay.show .completion-sub{ opacity:1; transform:translateY(0); }
+.completion-ring{
+  position:absolute; width:min(70vw,320px); aspect-ratio:1; border-radius:50%;
+  border:2px solid rgba(240,201,135,.25);
+  animation:ringExpand 1.8s var(--ease-lux) forwards;
+  pointer-events:none;
+}
+@keyframes ringExpand{
+  0%{ transform:scale(.3); opacity:0; }
+  40%{ opacity:.8; }
+  100%{ transform:scale(1.8); opacity:0; }
+}
+.petal{
+  position:fixed; top:-5%; z-index:81; pointer-events:none;
+  width:14px; height:14px; border-radius:60% 0 60% 0;
+  background:linear-gradient(135deg,var(--pink-rose),var(--pink-soft));
+  opacity:.9; animation:petalFall linear forwards;
+}
+@keyframes petalFall{
+  to{ transform:translate(var(--drift),115vh) rotate(400deg); opacity:0; }
+}
+
+/* =====================================================================
+   8. ENVELOPE & LETTER
+   ===================================================================== */
+#reveal-screen{ flex-direction:column; gap:26px; }
+.reveal-wrap{
+  display:flex; flex-direction:column; align-items:center; gap:28px;
+  animation:revealEnter 1.1s var(--ease-lux) both;
+}
+@keyframes revealEnter{
+  from{ opacity:0; transform:translateY(40px) scale(.96); filter:blur(6px); }
+  to{ opacity:1; transform:translateY(0) scale(1); filter:blur(0); }
+}
+.finished-photo-frame{
+  width:min(46vh,60vw); aspect-ratio:9/16; border-radius:16px; overflow:hidden;
+  box-shadow:0 0 60px rgba(255,150,190,.55), 0 20px 60px rgba(0,0,0,.5);
+  animation:photoGlow 3.5s ease-in-out infinite;
+}
+.finished-photo-frame img{ width:100%; height:100%; object-fit:cover; display:block; }
+@keyframes photoGlow{ 0%,100%{ box-shadow:0 0 40px rgba(255,150,190,.4),0 20px 60px rgba(0,0,0,.5);} 50%{ box-shadow:0 0 80px rgba(255,150,190,.75),0 20px 60px rgba(0,0,0,.5);} }
+
+.envelope{
+  width:min(280px,70vw); cursor:pointer; position:relative;
+  animation:envelopeRise 1.2s var(--ease-lux) both;
+  transition:transform .4s var(--ease-lux);
+}
+.envelope:hover{ transform:translateY(-6px) rotate(-1deg); }
+.envelope.opening{ animation:envelopeOpen .8s var(--ease-lux) forwards; }
+@keyframes envelopeOpen{
+  0%{ transform:translateY(0) scale(1); }
+  40%{ transform:translateY(-12px) scale(1.05); }
+  100%{ transform:translateY(-20px) scale(1.02); opacity:.6; }
+}
+@keyframes envelopeRise{ from{ transform:translateY(60px); opacity:0; } to{ transform:translateY(0); opacity:1; } }
+.envelope svg{ width:100%; filter:drop-shadow(0 14px 30px rgba(0,0,0,.5)); }
+.wax-seal{
+  position:absolute; left:50%; top:42%; transform:translate(-50%,-50%);
+  width:46px; height:46px; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, #ff7a9e, var(--pink-rose) 60%, #a3123f);
+  box-shadow:0 0 22px rgba(255,94,158,.7), inset 0 2px 4px rgba(255,255,255,.4);
+  display:flex; align-items:center; justify-content:center; font-size:18px;
+  animation:sealPulse 2.4s ease-in-out infinite;
+}
+@keyframes sealPulse{ 0%,100%{ transform:translate(-50%,-50%) scale(1);} 50%{ transform:translate(-50%,-50%) scale(1.08);} }
+
+/* =====================================================================
+   9. LETTER — 3D GLASSMORPHISM
+   ===================================================================== */
+#letter-screen{
+  padding:20px;
+  perspective:1200px;
+  perspective-origin:50% 45%;
+}
+.letter-stage{
+  width:100%; max-width:600px;
+  transform-style:preserve-3d;
+  animation:letterStageIn 1.2s var(--ease-lux) both;
+}
+@keyframes letterStageIn{
+  0%{ opacity:0; transform:translateY(60px) rotateX(25deg) scale(.9); }
+  100%{ opacity:1; transform:translateY(0) rotateX(0deg) scale(1); }
+}
+.letter-glass{
+  position:relative;
+  transform-style:preserve-3d;
+  border-radius:28px;
+  padding:2px;
+  background:linear-gradient(135deg, rgba(255,255,255,.35), rgba(255,150,190,.15) 40%, rgba(240,201,135,.25));
+  box-shadow:
+    0 30px 80px rgba(0,0,0,.55),
+    0 0 0 1px rgba(255,255,255,.12),
+    inset 0 1px 0 rgba(255,255,255,.25);
+  animation:letterUnfold3d 1.4s cubic-bezier(.22,1,.36,1) both;
+  transition:transform .15s ease-out;
+  will-change:transform;
+}
+@keyframes letterUnfold3d{
+  0%{ transform:rotateX(72deg) rotateY(-8deg) scaleY(.12) translateZ(-120px); opacity:0; filter:blur(8px); }
+  55%{ transform:rotateX(-6deg) rotateY(4deg) scaleY(1.04) translateZ(20px); opacity:1; filter:blur(0); }
+  100%{ transform:rotateX(0deg) rotateY(0deg) scaleY(1) translateZ(0); }
+}
+@keyframes letterCloseOut{
+  0%{ transform:rotateX(0) rotateY(0) scale(1); opacity:1; filter:blur(0); }
+  100%{ transform:rotateX(-18deg) rotateY(12deg) scale(.88) translateY(-40px); opacity:0; filter:blur(10px); }
+}
+.letter-glass-inner{
+  position:relative;
+  border-radius:26px;
+  overflow-x:hidden;
+  overflow-y:auto;
+  max-height:min(78vh, 680px);
+  background:rgba(255,255,255,.08);
+  backdrop-filter:blur(28px) saturate(180%);
+  -webkit-backdrop-filter:blur(28px) saturate(180%);
+  padding:48px 40px 40px;
+  transform:translateZ(18px);
+  border:1px solid rgba(255,255,255,.2);
+  box-shadow:inset 0 0 60px rgba(255,150,190,.08);
+}
+.glass-shine{
+  position:absolute; inset:0; z-index:2; pointer-events:none;
+  background:linear-gradient(115deg, transparent 30%, rgba(255,255,255,.22) 48%, transparent 65%);
+  background-size:250% 100%;
+  animation:glassShine 4s ease-in-out infinite;
+}
+@keyframes glassShine{
+  0%,100%{ background-position:200% 0; opacity:.5; }
+  50%{ background-position:-50% 0; opacity:1; }
+}
+.glass-orb{
+  position:absolute; border-radius:50%; pointer-events:none; filter:blur(1px);
+  background:radial-gradient(circle, rgba(255,150,190,.35), transparent 70%);
+  animation:orbFloat 6s ease-in-out infinite;
+}
+.glass-orb-1{ width:120px; height:120px; top:-30px; right:-20px; animation-delay:0s; }
+.glass-orb-2{ width:90px; height:90px; bottom:20px; left:-25px; animation-delay:-2s; background:radial-gradient(circle, rgba(240,201,135,.3), transparent 70%); }
+@keyframes orbFloat{
+  0%,100%{ transform:translateZ(30px) translate(0,0); }
+  50%{ transform:translateZ(50px) translate(8px,-12px); }
+}
+.glass-edge{
+  position:absolute; left:8%; right:8%; height:1px; z-index:3; pointer-events:none;
+  background:linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent);
+}
+.glass-edge-top{ top:14px; }
+.glass-edge-bottom{ bottom:14px; }
+.letter-glass h2{
+  font-family:var(--font-script); font-size:clamp(36px,7vw,48px);
+  color:var(--pink-soft); text-align:center; margin:0 0 22px;
+  text-shadow:0 0 30px rgba(255,94,158,.6);
+  transform:translateZ(24px);
+  animation:titleReveal3d .9s var(--ease-lux) .4s both;
+}
+@keyframes titleReveal3d{
+  from{ opacity:0; transform:translateZ(60px) translateY(20px) rotateX(-30deg); }
+  to{ opacity:1; transform:translateZ(24px) translateY(0) rotateX(0); }
+}
+.letter-glass p{
+  line-height:1.95; font-size:clamp(15px,2.2vw,17px); margin:0 0 16px;
+  font-family:var(--font-title);
+  color:rgba(255,249,251,.92);
+  text-shadow:0 1px 12px rgba(0,0,0,.25);
+  opacity:0;
+  transform:translateZ(12px);
+  animation:lineReveal3d .85s var(--ease-lux) forwards;
+}
+@keyframes lineReveal3d{
+  from{ opacity:0; transform:translateZ(40px) translateX(-18px) rotateY(-8deg); filter:blur(3px); }
+  to{ opacity:1; transform:translateZ(12px) translateX(0) rotateY(0); filter:blur(0); }
+}
+.letter-close-wrap{
+  text-align:center; margin-top:28px;
+  transform:translateZ(20px);
+  animation:lineReveal3d .85s var(--ease-lux) 3.2s both;
+}
+.letter-glass .lux-btn{
+  background:linear-gradient(120deg, rgba(240,201,135,.95), rgba(255,179,209,.9) 55%, rgba(255,94,158,.95));
+  border:1px solid rgba(255,255,255,.35);
+  color:#2a0f1f;
+  box-shadow:0 8px 32px rgba(255,94,158,.4), inset 0 1px 0 rgba(255,255,255,.4);
+}
+
+/* =====================================================================
+   10. FINAL SCENE — cinematic professional finale
+   ===================================================================== */
+#final-screen{ flex-direction:column; padding:0; overflow:hidden; }
+.final-stage{
+  position:relative; width:100%; height:100vh; height:100dvh;
+  display:flex; flex-direction:column; align-items:center; justify-content:flex-end;
+}
+.final-vignette{
+  position:absolute; inset:0; z-index:2; pointer-events:none;
+  background:radial-gradient(ellipse at 50% 40%, transparent 35%, rgba(10,14,31,.55) 100%);
+}
+.final-beams{
+  position:absolute; inset:0; z-index:1; pointer-events:none; opacity:0;
+  background:conic-gradient(from 0deg at 50% 38%, transparent 0deg, rgba(255,180,210,.06) 20deg, transparent 40deg, rgba(240,201,135,.05) 60deg, transparent 80deg);
+  animation:beamsSpin 30s linear infinite, beamsFadeIn 2s ease 2s forwards;
+}
+@keyframes beamsSpin{ to{ transform:rotate(360deg); } }
+@keyframes beamsFadeIn{ to{ opacity:1; } }
+#heart-canvas{
+  position:absolute; inset:0; z-index:1; width:100%; height:100%;
+}
+.final-copy{
+  position:relative; z-index:4; text-align:center;
+  width:100%; padding:0 20px 32px;
+  pointer-events:none;
+}
+.finale-card{
+  position:relative;
+  max-width:520px; margin:0 auto;
+  padding:28px 28px 32px;
+  border-radius:24px;
+  background:rgba(255,255,255,.06);
+  backdrop-filter:blur(24px) saturate(160%);
+  -webkit-backdrop-filter:blur(24px) saturate(160%);
+  border:1px solid rgba(255,255,255,.16);
+  box-shadow:0 20px 60px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12);
+  opacity:0; transform:translateY(50px) scale(.94);
+  transition:opacity 1s var(--ease-lux), transform 1.1s var(--ease-lux);
+}
+.finale-card.visible{ opacity:1; transform:translateY(0) scale(1); }
+.finale-card::before{
+  content:''; position:absolute; inset:0; border-radius:24px; pointer-events:none;
+  background:linear-gradient(135deg, rgba(255,255,255,.1) 0%, transparent 50%);
+}
+.final-photo-wrap{
+  position:relative; width:min(20vh,26vw); margin:0 auto 20px;
+  opacity:0; transform:scale(.6) rotate(-8deg);
+  transition:opacity .8s var(--ease-lux), transform .9s cubic-bezier(.34,1.4,.64,1);
+}
+.final-photo-wrap.visible{ opacity:1; transform:scale(1) rotate(0deg); }
+.photo-ring{
+  position:absolute; inset:-6px; border-radius:16px; z-index:0;
+  background:conic-gradient(from 0deg, var(--pink-rose), var(--gold), var(--pink-soft), var(--pink-rose));
+  animation:ringSpin 4s linear infinite;
+  opacity:0; transition:opacity .6s ease .3s;
+}
+.final-photo-wrap.visible .photo-ring{ opacity:1; }
+@keyframes ringSpin{ to{ transform:rotate(360deg); } }
+.final-photo{
+  position:relative; z-index:1;
+  width:100%; aspect-ratio:9/16; border-radius:14px; overflow:hidden;
+  border:2px solid rgba(255,255,255,.25);
+  box-shadow:0 0 40px rgba(255,150,190,.5);
+}
+.final-photo img{ width:100%; height:100%; object-fit:cover; display:block; }
+.finale-line1{
+  font-family:var(--font-title); font-style:italic;
+  font-size:clamp(16px,3.2vw,22px); line-height:1.7;
+  color:rgba(255,249,251,.95); margin:0 0 14px;
+  min-height:2.8em;
+}
+.finale-word{
+  display:inline-block; opacity:0;
+  transform:translateY(18px) rotateX(40deg);
+  filter:blur(4px);
+  animation:wordReveal .7s var(--ease-lux) forwards;
+}
+@keyframes wordReveal{
+  to{ opacity:1; transform:translateY(0) rotateX(0); filter:blur(0); }
+}
+.finale-word.highlight{
+  color:var(--gold);
+  text-shadow:0 0 20px rgba(240,201,135,.6);
+}
+.finale-line2{
+  font-family:var(--font-script); font-size:clamp(34px,7vw,56px);
+  color:var(--pink-soft); margin:0;
+  text-shadow:var(--glow-pink);
+  opacity:0; transform:scale(.7);
+  animation:none;
+}
+.finale-line2.visible{
+  animation:loveReveal 1s cubic-bezier(.34,1.3,.64,1) forwards;
+}
+@keyframes loveReveal{
+  0%{ opacity:0; transform:scale(.6); filter:blur(6px); }
+  60%{ transform:scale(1.08); }
+  100%{ opacity:1; transform:scale(1); filter:blur(0); }
+}
+.heart-beat{
+  display:inline-block;
+  animation:heartBeat 1.2s ease-in-out infinite;
+  animation-delay:1s;
+}
+@keyframes heartBeat{
+  0%,100%{ transform:scale(1); }
+  15%{ transform:scale(1.25); }
+  30%{ transform:scale(1); }
+  45%{ transform:scale(1.15); }
+  60%{ transform:scale(1); }
+}
+.finale-sparkle{
+  position:absolute; width:4px; height:4px; border-radius:50%;
+  background:var(--gold); pointer-events:none;
+  animation:finaleSpark .9s ease-out forwards;
+}
+@keyframes finaleSpark{
+  0%{ opacity:1; transform:scale(1); }
+  100%{ opacity:0; transform:translate(var(--sx),var(--sy)) scale(0); }
+}
+.finale-underline{
+  display:block; width:0; height:2px; margin:10px auto 0;
+  background:linear-gradient(90deg, transparent, var(--pink-rose), var(--gold), transparent);
+  border-radius:2px;
+  transition:width 1.2s var(--ease-lux);
+}
+.finale-underline.drawn{ width:min(280px,70%); }
+
+/* =====================================================================
+   11. MUSIC TOGGLE
+   ===================================================================== */
+#music-toggle{
+  position:fixed; bottom:22px; right:22px; z-index:200;
+  width:52px; height:52px; border-radius:50%; border:1px solid var(--glass-border);
+  background:var(--glass-bg); backdrop-filter:blur(10px);
+  display:flex; align-items:center; justify-content:center; cursor:pointer;
+  box-shadow:0 6px 24px rgba(0,0,0,.4);
+  transition:transform .3s var(--ease-lux), box-shadow .3s ease;
+  font-size:20px;
+}
+#music-toggle:hover{ transform:scale(1.08); box-shadow:var(--glow-pink); }
+#music-toggle:focus-visible, .lux-btn:focus-visible, .envelope:focus-visible, .hint-btn:focus-visible{
+  outline:2px solid var(--gold); outline-offset:3px;
+}
+
+/* Utility: floating hearts / sparkles used across screens */
+.floaty{
+  position:fixed; z-index:1; pointer-events:none; opacity:0;
+  animation:floatUp linear forwards;
+}
+@keyframes floatUp{
+  0%{ opacity:0; transform:translateY(0) translateX(0) rotate(0deg); }
+  10%{ opacity:.9; }
+  90%{ opacity:.7; }
+  100%{ opacity:0; transform:translateY(-115vh) translateX(var(--drift,0px)) rotate(180deg); }
+}
+
+/* Responsive tweaks */
+@media (max-width:560px){
+  .glass-card{ padding:34px 22px; border-radius:22px; }
+  .letter-glass-inner{ padding:34px 22px 28px; }
+  .finale-card{ padding:22px 18px 26px; border-radius:20px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Persistent ambient backdrop -->
+<div id="backdrop"></div>
+<canvas id="fx-canvas"></canvas>
+
+<!-- ============================= SCREEN 1: LOADING ============================= -->
+<section class="screen active" id="loading-screen">
+  <div class="loader-heart">
+    <svg viewBox="0 0 32 29" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M16 28.5s-13-8.35-15-16C-0.6 6.9 3.2 1 9 1c3.3 0 5.7 1.7 7 4 1.3-2.3 3.7-4 7-4 5.8 0 9.6 5.9 8 11.5-2 7.65-15 16-15 16z" fill="url(#g)"/>
+      <defs><linearGradient id="g" x1="0" y1="0" x2="32" y2="29"><stop stop-color="#ff9ec7"/><stop offset="1" stop-color="#ff5e9e"/></linearGradient></defs>
+    </svg>
+  </div>
+  <div class="typewriter-wrap"><span id="typewriter-text"></span><span class="cursor">&nbsp;</span></div>
+  <div class="progress-track"><div class="progress-fill" id="loading-fill"></div></div>
+</section>
+
+<!-- ============================= SCREEN 2: WELCOME ============================= -->
+<section class="screen" id="welcome-screen">
+  <div class="glass-card">
+    <h1 class="title">For Someone Very Special ❤️</h1>
+    <p class="subtitle">I made something with love.
+Every piece brings you closer to the surprise.</p>
+    <button class="lux-btn" id="begin-btn">Begin</button>
+  </div>
+</section>
+
+<!-- ============================= SCREEN 3: PUZZLE ============================= -->
+<section class="screen" id="puzzle-screen">
+  <div class="light-rays"></div>
+  <p class="puzzle-heading">Piece by piece, find your way to the surprise</p>
+  <div class="puzzle-toolbar">
+    <div class="progress-counter">❤️ <span class="num" id="progress-num">0</span> / 16</div>
+    <button class="hint-btn" id="hint-btn" type="button" aria-label="Use hint">
+      <span class="hint-icon">💡</span>
+      <span>Hint</span>
+      <span class="hint-count" id="hint-count">3</span>
+    </button>
+  </div>
+  <div id="puzzle-wrap">
+    <div id="puzzle-container">
+      <div id="slot-grid"></div>
+      <!-- puzzle pieces injected by JS -->
+    </div>
+  </div>
+</section>
+<div id="message-toast"></div>
+<div id="completion-overlay">
+  <div class="completion-ring"></div>
+  <div class="completion-text">Puzzle Complete</div>
+  <div class="completion-sub">Every piece found its place...</div>
+</div>
+
+<!-- ============================= SCREEN 4: REVEAL / ENVELOPE ============================= -->
+<section class="screen" id="reveal-screen">
+  <div class="reveal-wrap">
+    <div class="finished-photo-frame"><img id="finished-photo" src="love.png" alt="Our photo"></div>
+    <div class="envelope" id="envelope" tabindex="0" role="button" aria-label="Open the letter">
+      <svg viewBox="0 0 200 130" xmlns="http://www.w3.org/2000/svg">
+        <rect x="2" y="18" width="196" height="108" rx="10" fill="#fdeef2" stroke="#f0c987" stroke-width="2"/>
+        <path d="M4 20 L100 90 L196 20" fill="none" stroke="#e39ab0" stroke-width="2"/>
+      </svg>
+      <div class="wax-seal">❤</div>
+    </div>
+    <button class="lux-btn" id="open-letter-btn">Open Letter ❤️</button>
+  </div>
+</section>
+
+<!-- ============================= SCREEN 5: LETTER ============================= -->
+<section class="screen" id="letter-screen">
+  <div class="letter-stage">
+    <div class="letter-glass" id="letter-glass">
+      <div class="glass-shine"></div>
+      <div class="glass-orb glass-orb-1"></div>
+      <div class="glass-orb glass-orb-2"></div>
+      <div class="glass-edge glass-edge-top"></div>
+      <div class="glass-edge glass-edge-bottom"></div>
+      <div class="letter-glass-inner">
+        <h2>My Love</h2>
+        <div id="letter-body"></div>
+        <div class="letter-close-wrap">
+          <button class="lux-btn letter-close-btn" id="close-letter-btn">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================= SCREEN 6: FINAL SCENE ============================= -->
+<section class="screen" id="final-screen">
+  <div class="final-stage">
+    <div class="final-vignette"></div>
+    <div class="final-beams"></div>
+    <canvas id="heart-canvas"></canvas>
+    <div class="final-copy" id="final-copy">
+      <div class="finale-card" id="finale-card">
+        <div class="final-photo-wrap" id="final-photo-wrap">
+          <div class="photo-ring"></div>
+          <div class="final-photo"><img src="love.png" alt="Us"></div>
+        </div>
+        <p class="finale-line1" id="finale-line1"></p>
+        <span class="finale-underline" id="finale-underline"></span>
+        <h1 class="finale-line2" id="finale-line2">I love you <span class="heart-beat">❤️</span></h1>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Music toggle, present on every screen -->
+<button id="music-toggle" aria-label="Toggle background music" title="Music">🔇</button>
+<audio id="bg-music" src="song.mp3" loop preload="auto"></audio>
+
+<script>
+/* =====================================================================
+   SECTION A — SHARED HELPERS
+   ===================================================================== */
+const $  = (sel, ctx=document) => ctx.querySelector(sel);
+const $$ = (sel, ctx=document) => Array.from(ctx.querySelectorAll(sel));
+const rand = (min,max) => Math.random()*(max-min)+min;
+
+function showScreen(id){
+  $$('.screen').forEach(s=>{
+    if(s.id===id){ s.classList.add('active'); }
+    else{ s.classList.remove('active'); }
+  });
+}
+
+/* =====================================================================
+   SECTION B — AMBIENT BACKGROUND (floating hearts / sparkles / stars)
+   Lightweight DOM-based emitter, runs continuously behind every screen.
+   ===================================================================== */
+const AMBIENT_SYMBOLS = ['❤','✦','✧','♡','•'];
+function spawnFloaty(){
+  const el = document.createElement('div');
+  el.className='floaty';
+  const kind = AMBIENT_SYMBOLS[Math.floor(rand(0,AMBIENT_SYMBOLS.length))];
+  el.textContent = kind;
+  const size = rand(10,26);
+  el.style.left = rand(0,100)+'vw';
+  el.style.bottom = '-5vh';
+  el.style.fontSize = size+'px';
+  el.style.color = Math.random()>0.5 ? 'rgba(255,150,190,.85)' : 'rgba(240,201,135,.75)';
+  el.style.setProperty('--drift', rand(-80,80)+'px');
+  const duration = rand(9,18);
+  el.style.animationDuration = duration+'s';
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(), duration*1000+200);
+}
+setInterval(spawnFloaty, 550);
+for(let i=0;i<10;i++) setTimeout(spawnFloaty, i*200);
+
+/* Twinkling stars + tiny particles drawn on a persistent canvas */
+const fxCanvas = $('#fx-canvas');
+const fxCtx = fxCanvas.getContext('2d');
+function resizeCanvas(){ fxCanvas.width = innerWidth; fxCanvas.height = innerHeight; }
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+const stars = Array.from({length:90}, ()=>({
+  x:Math.random()*innerWidth, y:Math.random()*innerHeight,
+  r:Math.random()*1.4+0.3, tw:Math.random()*Math.PI*2, speed:Math.random()*0.02+0.01
+}));
+function drawStars(t){
+  fxCtx.clearRect(0,0,fxCanvas.width,fxCanvas.height);
+  stars.forEach(s=>{
+    const alpha = 0.4 + Math.sin(t*s.speed + s.tw)*0.4;
+    fxCtx.beginPath();
+    fxCtx.fillStyle = `rgba(255,240,250,${Math.max(0,alpha)})`;
+    fxCtx.arc(s.x,s.y,s.r,0,Math.PI*2);
+    fxCtx.fill();
+  });
+  if(Math.random() < 0.008){
+    const sx = rand(0, fxCanvas.width);
+    const sy = rand(0, fxCanvas.height * 0.4);
+    const grad = fxCtx.createLinearGradient(sx, sy, sx+80, sy+40);
+    grad.addColorStop(0, 'rgba(255,220,240,0)');
+    grad.addColorStop(0.5, 'rgba(255,220,240,0.7)');
+    grad.addColorStop(1, 'rgba(255,220,240,0)');
+    fxCtx.strokeStyle = grad;
+    fxCtx.lineWidth = 1.5;
+    fxCtx.beginPath();
+    fxCtx.moveTo(sx, sy);
+    fxCtx.lineTo(sx+80, sy+40);
+    fxCtx.stroke();
+  }
+  requestAnimationFrame(drawStars);
+}
+requestAnimationFrame(drawStars);
+
+/* =====================================================================
+   SECTION C — LOADING SCREEN (typewriter + progress bar, ~3s)
+   ===================================================================== */
+(function loadingSequence(){
+  const text = "Creating something special just for you...";
+  const target = $('#typewriter-text');
+  const fill = $('#loading-fill');
+  let i=0;
+  const typeSpeed = 2600/text.length; // finish typing well within the 3s window
+  const typeTimer = setInterval(()=>{
+    target.textContent += text[i];
+    i++;
+    if(i>=text.length) clearInterval(typeTimer);
+  }, typeSpeed);
+
+  const totalDuration = 3000;
+  const start = performance.now();
+  function tick(now){
+    const p = Math.min(1, (now-start)/totalDuration);
+    fill.style.width = (p*100)+'%';
+    if(p<1) requestAnimationFrame(tick);
+    else{
+      setTimeout(()=>{
+        showScreen('welcome-screen');
+      }, 250);
+    }
+  }
+  requestAnimationFrame(tick);
+})();
+
+/* =====================================================================
+   SECTION D — WELCOME SCREEN interactions
+   ===================================================================== */
+$('#begin-btn').addEventListener('click', (e)=>{
+  spawnRipple(e.currentTarget, e);
+  // brief gathering transition before puzzle appears
+  document.body.classList.add('transitioning');
+  setTimeout(()=>{
+    showScreen('puzzle-screen');
+    initPuzzle();
+  }, 550);
+});
+
+function spawnRipple(btn, evt){
+  const rect = btn.getBoundingClientRect();
+  const r = document.createElement('span');
+  r.className='ripple';
+  const size = Math.max(rect.width, rect.height)*1.2;
+  r.style.width = r.style.height = size+'px';
+  r.style.left = (evt.clientX - rect.left - size/2)+'px';
+  r.style.top  = (evt.clientY - rect.top - size/2)+'px';
+  btn.appendChild(r);
+  setTimeout(()=>r.remove(), 650);
+}
+
+/* =====================================================================
+   SECTION E — ROMANTIC MESSAGES (30+ unique lines)
+   ===================================================================== */
+const ROMANTIC_MESSAGES = [
+  "You make every day brighter.",
+  "My favorite place is wherever you are.",
+  "You are my peace.",
+  "You make my heart smile.",
+  "I fall for you every single day.",
+  "You are the best part of my life.",
+  "Every moment with you feels like magic.",
+  "You are my favorite hello and hardest goodbye.",
+  "With you, I found my home.",
+  "You are the reason I believe in love.",
+  "Your smile is my favorite view.",
+  "I never knew love until I met you.",
+  "You are my today and all of my tomorrows.",
+  "Being near you feels like sunshine.",
+  "You are the missing piece I never knew I needed.",
+  "My heart chose you, and it chooses you still.",
+  "You make ordinary moments feel extraordinary.",
+  "Loving you is the easiest thing I've ever done.",
+  "You are proof that dreams come true.",
+  "Every love song makes more sense because of you.",
+  "You are my safe place in every storm.",
+  "I love you more than words can say.",
+  "You are the calm to my chaos.",
+  "With every piece, I fall for you a little more.",
+  "You are my always and forever.",
+  "You turn ordinary days into beautiful memories.",
+  "My favorite feeling is being loved by you.",
+  "You are worth every mile and every moment.",
+  "Even the stars pale next to your light.",
+  "You are the love story I never want to end.",
+  "Every beat of my heart whispers your name.",
+  "You are my greatest adventure.",
+  "I cherish every little piece of you."
+];
+let usedMessages = [];
+function nextMessage(){
+  if(usedMessages.length >= ROMANTIC_MESSAGES.length) usedMessages = [];
+  let idx;
+  do{ idx = Math.floor(rand(0, ROMANTIC_MESSAGES.length)); }
+  while(usedMessages.includes(idx));
+  usedMessages.push(idx);
+  return ROMANTIC_MESSAGES[idx];
+}
+function showMessageToast(msg){
+  const toast = $('#message-toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(showMessageToast._t);
+  showMessageToast._t = setTimeout(()=>toast.classList.remove('show'), 2000);
+}
+
+/* Tiny synthesized "pop" sound using WebAudio — no external audio asset needed */
+let audioCtx;
+function playPopSound(){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type='sine';
+    o.frequency.setValueAtTime(660, audioCtx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(990, audioCtx.currentTime+0.12);
+    g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.18, audioCtx.currentTime+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime+0.35);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime+0.36);
+  }catch(e){ /* fail silently — sound is optional */ }
+}
+
+/* =====================================================================
+   SECTION F — PUZZLE ENGINE (4x4 drag & drop)
+   ===================================================================== */
+const GRID = 4;
+const TOTAL = GRID*GRID;
+const MAX_HINTS = 16;
+let pieces = [];          // {el, correctIndex, currentSlot, locked}
+let lockedCount = 0;
+let puzzleReady = false;
+let imageLoadOk = true;
+let hintsRemaining = MAX_HINTS;
+let hintInProgress = false;
+
+function buildSlotGrid(){
+  const slotGrid = $('#slot-grid');
+  if(!slotGrid || slotGrid.children.length) return;
+  for(let i=0;i<TOTAL;i++){
+    const cell = document.createElement('div');
+    cell.className = 'slot-cell';
+    slotGrid.appendChild(cell);
+  }
+}
+
+function shuffledIndices(n){
+  const arr = Array.from({length:n}, (_,i)=>i);
+  for(let i=arr.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]] = [arr[j],arr[i]];
+  }
+  // Guarantee at least one piece is displaced so the puzzle never starts solved
+  if(arr.every((v,i)=>v===i)){
+    [arr[0],arr[1]] = [arr[1],arr[0]];
+  }
+  return arr;
+}
+
+function initPuzzle(){
+  if(puzzleReady) return;
+  puzzleReady = true;
+  const container = $('#puzzle-container');
+  buildSlotGrid();
+  pieces = [];
+  lockedCount = 0;
+  hintsRemaining = MAX_HINTS;
+  hintInProgress = false;
+  $('#progress-num').textContent = '0';
+  updateHintUI();
+  container.querySelectorAll('.piece, .hint-ghost').forEach(el=>el.remove());
+  clearHintHighlights();
+
+  const img = new Image();
+  img.onerror = ()=>{ imageLoadOk = false; buildPieces(container); };
+  img.onload  = ()=>{ imageLoadOk = true;  buildPieces(container); };
+  img.src = 'love.png';
+}
+
+function buildPieces(container){
+  const order = shuffledIndices(TOTAL); // order[i] = slot assigned to piece i
+  for(let i=0;i<TOTAL;i++){
+    const row = Math.floor(i/GRID), col = i%GRID;
+    const piece = document.createElement('div');
+    piece.className = 'piece';
+    piece.dataset.correctIndex = i;
+
+    if(imageLoadOk){
+      piece.style.backgroundImage = "url('love.png')";
+      piece.style.backgroundSize = (GRID*100)+'% '+(GRID*100)+'%';
+      piece.style.backgroundPosition = (col*(100/(GRID-1)))+'% '+(row*(100/(GRID-1)))+'%';
+    } else {
+      // graceful fallback if love.png is missing — soft rose gradient tile
+      piece.style.background = `linear-gradient(135deg, hsl(${330+row*4},70%,${60-col*3}%), hsl(${300+col*4},60%,40%))`;
+    }
+
+    const slot = order[i];
+    const srow = Math.floor(slot/GRID), scol = slot%GRID;
+    piece.style.left = (scol*25)+'%';
+    piece.style.top  = (srow*25)+'%';
+    piece.style.setProperty('--spin', rand(-12,12).toFixed(1)+'deg');
+    piece.style.animationDelay = (i*0.04)+'s';
+    piece.classList.add('entering');
+
+    container.appendChild(piece);
+    pieces.push({ el:piece, correctIndex:i, currentSlot:slot, locked:false });
+
+    attachDrag(piece, i);
+  }
+  // Lock pieces that happen to start in the correct slot so progress is always accurate.
+  pieces.forEach(checkLock);
+}
+
+function slotToPos(slot){
+  return { row:Math.floor(slot/GRID), col:slot%GRID };
+}
+
+function positionPieceEl(pieceObj, animate=true){
+  const {row,col} = slotToPos(pieceObj.currentSlot);
+  pieceObj.el.style.transition = animate ? '' : 'none';
+  pieceObj.el.style.left = (col*25)+'%';
+  pieceObj.el.style.top  = (row*25)+'%';
+  if(!animate){
+    requestAnimationFrame(()=>{ pieceObj.el.style.transition=''; });
+  }
+}
+
+function attachDrag(el, pieceIndex){
+  let dragging=false, startX=0, startY=0, origLeftPx=0, origTopPx=0, containerRect;
+
+  el.addEventListener('pointerdown', (e)=>{
+    const pieceObj = pieces[pieceIndex];
+    if(pieceObj.locked) return;
+    dragging = true;
+    el.setPointerCapture(e.pointerId);
+    el.classList.add('dragging');
+    el.style.setProperty('--tilt', (rand(-4,4)).toFixed(2)+'deg');
+    containerRect = $('#puzzle-container').getBoundingClientRect();
+    const elRect = el.getBoundingClientRect();
+    origLeftPx = elRect.left - containerRect.left;
+    origTopPx  = elRect.top  - containerRect.top;
+    startX = e.clientX; startY = e.clientY;
+    el.style.transition='none';
+    el.style.zIndex = 500;
+  });
+
+  el.addEventListener('pointermove', (e)=>{
+    if(!dragging) return;
+    const dx = e.clientX-startX, dy = e.clientY-startY;
+    const newLeft = origLeftPx+dx, newTop = origTopPx+dy;
+    el.style.left = ((newLeft/containerRect.width)*100)+'%';
+    el.style.top  = ((newTop/containerRect.height)*100)+'%';
+  });
+
+  function endDrag(e){
+    if(!dragging) return;
+    dragging=false;
+    el.classList.remove('dragging');
+    el.style.transition='';
+
+    const rect = $('#puzzle-container').getBoundingClientRect();
+    const elRect = el.getBoundingClientRect();
+    const cx = (elRect.left + elRect.width/2 - rect.left)/rect.width;
+    const cy = (elRect.top  + elRect.height/2 - rect.top)/rect.height;
+
+    let col = Math.round(cx*GRID - 0.5);
+    let row = Math.round(cy*GRID - 0.5);
+    col = Math.max(0, Math.min(GRID-1,col));
+    row = Math.max(0, Math.min(GRID-1,row));
+    const targetSlot = row*GRID+col;
+
+    const pieceObj = pieces[pieceIndex];
+    const outOfBounds = (cx<0||cx>1||cy<0||cy>1);
+
+    if(outOfBounds){
+      positionPieceEl(pieceObj, true); // smoothly return
+      triggerSettle(el);
+      return;
+    }
+
+    if(targetSlot === pieceObj.currentSlot){
+      positionPieceEl(pieceObj, true);
+      triggerSettle(el);
+      return;
+    }
+
+    // find whoever currently occupies target slot (if unlocked, swap; if locked, reject)
+    const occupant = pieces.find(p=>p.currentSlot===targetSlot);
+    if(occupant && occupant.locked){
+      positionPieceEl(pieceObj, true); // bounce back smoothly
+      triggerSettle(el);
+      return;
+    }
+
+    if(occupant){
+      occupant.currentSlot = pieceObj.currentSlot;
+      positionPieceEl(occupant, true);
+    }
+    pieceObj.currentSlot = targetSlot;
+    positionPieceEl(pieceObj, true);
+    triggerSettle(pieceObj.el);
+    if(occupant) triggerSettle(occupant.el);
+
+    checkLock(pieceObj);
+    if(occupant) checkLock(occupant);
+  }
+  el.addEventListener('pointerup', endDrag);
+  el.addEventListener('pointercancel', endDrag);
+
+  // basic keyboard support: arrow keys nudge focused piece to adjacent slot
+  el.tabIndex = 0;
+  el.addEventListener('keydown', (e)=>{
+    const pieceObj = pieces[pieceIndex];
+    if(pieceObj.locked) return;
+    const {row,col} = slotToPos(pieceObj.currentSlot);
+    let nr=row, nc=col;
+    if(e.key==='ArrowUp') nr--; else if(e.key==='ArrowDown') nr++;
+    else if(e.key==='ArrowLeft') nc--; else if(e.key==='ArrowRight') nc++;
+    else return;
+    e.preventDefault();
+    if(nr<0||nr>=GRID||nc<0||nc>=GRID) return;
+    const targetSlot = nr*GRID+nc;
+    const occupant = pieces.find(p=>p.currentSlot===targetSlot);
+    if(occupant && occupant.locked) return;
+    if(occupant){ occupant.currentSlot = pieceObj.currentSlot; positionPieceEl(occupant,true); }
+    pieceObj.currentSlot = targetSlot;
+    positionPieceEl(pieceObj,true);
+    checkLock(pieceObj);
+    if(occupant) checkLock(occupant);
+  });
+}
+
+function triggerSettle(pieceEl){
+  pieceEl.classList.remove('settling');
+  requestAnimationFrame(()=>{
+    pieceEl.classList.add('settling');
+    setTimeout(()=>pieceEl.classList.remove('settling'), 360);
+  });
+}
+
+function checkLock(pieceObj){
+  if(pieceObj.locked) return;
+  if(pieceObj.currentSlot === pieceObj.correctIndex){
+    pieceObj.locked = true;
+    pieceObj.el.classList.add('locked');
+    lockedCount++;
+    celebrateCorrectPiece(pieceObj.el);
+    updateProgress();
+    if(lockedCount === TOTAL){
+      setTimeout(()=>runCompletionSequence(), 500);
+    }
+  }
+}
+
+function celebrateCorrectPiece(pieceEl){
+  playPopSound();
+  showMessageToast(nextMessage());
+
+  const container = $('#puzzle-container');
+  const rect = pieceEl.getBoundingClientRect();
+  const cRect = container.getBoundingClientRect();
+  const cx = rect.left-cRect.left+rect.width/2;
+  const cy = rect.top-cRect.top+rect.height/2;
+
+  for(let i=0;i<16;i++){
+    const s = document.createElement('div');
+    s.className='burst-sparkle';
+    const ang = rand(0,Math.PI*2), dist = rand(20,50);
+    s.style.setProperty('--dx', Math.cos(ang)*dist+'px');
+    s.style.setProperty('--dy', Math.sin(ang)*dist+'px');
+    s.style.left = cx+'px'; s.style.top = cy+'px';
+    container.appendChild(s);
+    setTimeout(()=>s.remove(), 750);
+  }
+  const heart = document.createElement('div');
+  heart.className='heart-pop';
+  heart.textContent='❤';
+  heart.style.left=(cx-10)+'px'; heart.style.top=(cy-10)+'px';
+  container.appendChild(heart);
+  setTimeout(()=>heart.remove(), 850);
+}
+
+function updateProgress(){
+  const numEl = $('#progress-num');
+  const target = lockedCount;
+  const current = parseInt(numEl.textContent,10) || 0;
+  animateCount(numEl, current, target);
+}
+function animateCount(el, from, to){
+  const dur=350, start=performance.now();
+  function step(now){
+    const p = Math.min(1,(now-start)/dur);
+    el.textContent = Math.round(from+(to-from)*p);
+    if(p<1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+/* =====================================================================
+   SECTION F2 — HINT SYSTEM (3 uses max)
+   ===================================================================== */
+function updateHintUI(){
+  const btn = $('#hint-btn');
+  const countEl = $('#hint-count');
+  if(!btn || !countEl) return;
+  countEl.textContent = hintsRemaining;
+  btn.disabled = hintsRemaining <= 0 || hintInProgress || lockedCount >= TOTAL;
+  btn.title = hintsRemaining > 0 ? `${hintsRemaining} hint${hintsRemaining===1?'':'s'} left` : 'No hints left';
+}
+
+function pieceDistance(pieceObj){
+  const from = slotToPos(pieceObj.currentSlot);
+  const to = slotToPos(pieceObj.correctIndex);
+  return Math.abs(from.row-to.row) + Math.abs(from.col-to.col);
+}
+
+function clearHintHighlights(){
+  $$('#slot-grid .slot-cell').forEach(c=>c.classList.remove('hint-target'));
+  pieces.forEach(p=>p.el.classList.remove('hint-highlight','hint-flying'));
+  $('#puzzle-container')?.classList.remove('hint-active');
+  document.querySelectorAll('.hint-ghost, .hint-trail').forEach(el=>el.remove());
+}
+
+function showHintGhost(pieceObj){
+  const container = $('#puzzle-container');
+  const {row,col} = slotToPos(pieceObj.correctIndex);
+  const ghost = document.createElement('div');
+  ghost.className = 'hint-ghost';
+  ghost.style.left = (col*25)+'%';
+  ghost.style.top = (row*25)+'%';
+  if(imageLoadOk){
+    ghost.style.backgroundImage = pieceObj.el.style.backgroundImage;
+    ghost.style.backgroundSize = pieceObj.el.style.backgroundSize;
+    ghost.style.backgroundPosition = pieceObj.el.style.backgroundPosition;
+  } else {
+    ghost.style.background = pieceObj.el.style.background;
+  }
+  container.appendChild(ghost);
+  setTimeout(()=>ghost.remove(), 2300);
+}
+
+function spawnHintTrail(fromX, fromY, toX, toY){
+  const container = $('#puzzle-container');
+  for(let i=0;i<8;i++){
+    setTimeout(()=>{
+      const t = document.createElement('div');
+      t.className = 'hint-trail';
+      const p = i/7;
+      t.style.left = (fromX + (toX-fromX)*p)+'px';
+      t.style.top = (fromY + (toY-fromY)*p)+'px';
+      t.style.setProperty('--tx', rand(-12,12)+'px');
+      t.style.setProperty('--ty', rand(-12,12)+'px');
+      container.appendChild(t);
+      setTimeout(()=>t.remove(), 900);
+    }, i*70);
+  }
+}
+
+function useHint(){
+  if(hintInProgress || hintsRemaining <= 0) return;
+  const candidates = pieces.filter(p=>!p.locked && p.currentSlot !== p.correctIndex);
+  if(!candidates.length){
+    $('#hint-btn').classList.add('shake');
+    setTimeout(()=>$('#hint-btn').classList.remove('shake'), 500);
+    return;
+  }
+
+  const pieceObj = candidates.reduce((best, p)=> pieceDistance(p) > pieceDistance(best) ? p : best);
+  const targetSlot = pieceObj.correctIndex;
+  const occupant = pieces.find(p=>p.currentSlot===targetSlot && p!==pieceObj);
+
+  if(occupant && occupant.locked){
+    const alt = candidates.find(p=>{
+      const occ = pieces.find(o=>o.currentSlot===p.correctIndex && o!==p);
+      return !occ || !occ.locked;
+    });
+    if(!alt) return;
+    return runHint(alt);
+  }
+  runHint(pieceObj, occupant);
+}
+
+function runHint(pieceObj, occupant){
+  hintInProgress = true;
+  hintsRemaining--;
+  updateHintUI();
+
+  const container = $('#puzzle-container');
+  container.classList.add('hint-active');
+  showMessageToast('Follow the golden glow...');
+
+  const slotCells = $$('#slot-grid .slot-cell');
+  slotCells[pieceObj.correctIndex]?.classList.add('hint-target');
+  pieceObj.el.classList.add('hint-highlight');
+
+  const cRect = container.getBoundingClientRect();
+  const pRect = pieceObj.el.getBoundingClientRect();
+  const {row,col} = slotToPos(pieceObj.correctIndex);
+  const toX = (col*0.25 + 0.125)*cRect.width;
+  const toY = (row*0.25 + 0.125)*cRect.height;
+  const fromX = pRect.left - cRect.left + pRect.width/2;
+  const fromY = pRect.top - cRect.top + pRect.height/2;
+  showHintGhost(pieceObj);
+  spawnHintTrail(fromX, fromY, toX, toY);
+
+  setTimeout(()=>{
+    pieceObj.el.classList.remove('hint-highlight');
+    pieceObj.el.classList.add('hint-flying');
+
+    if(occupant && !occupant.locked){
+      occupant.currentSlot = pieceObj.currentSlot;
+      positionPieceEl(occupant, true);
+    }
+    pieceObj.currentSlot = pieceObj.correctIndex;
+    positionPieceEl(pieceObj, true);
+
+    setTimeout(()=>{
+      pieceObj.el.classList.remove('hint-flying');
+      triggerSettle(pieceObj.el);
+      if(occupant) triggerSettle(occupant.el);
+      clearHintHighlights();
+      checkLock(pieceObj);
+      if(occupant) checkLock(occupant);
+      hintInProgress = false;
+      updateHintUI();
+      playPopSound();
+    }, 900);
+  }, 1200);
+}
+
+$('#hint-btn').addEventListener('click', useHint);
+
+/* =====================================================================
+   SECTION G — COMPLETION SEQUENCE
+   ===================================================================== */
+function runCompletionSequence(){
+  const overlay = $('#completion-overlay');
+  overlay.classList.add('show');
+  const puzzleContainer = $('#puzzle-container');
+  puzzleContainer.style.transition = 'transform 1.6s var(--ease-lux), filter 1.6s ease, opacity 1s ease 1.8s';
+  puzzleContainer.style.transform = 'scale(1.05)';
+  puzzleContainer.style.filter = 'brightness(1.3) saturate(1.2)';
+
+  if(window.confetti){
+    window.confetti({ particleCount:120, spread:90, origin:{y:0.55}, colors:['#ff5e9e','#ffb3d1','#f0c987','#ffffff'] });
+    setTimeout(()=>window.confetti({ particleCount:60, spread:120, origin:{y:0.45}, startVelocity:35 }), 400);
+    setTimeout(()=>window.confetti({ particleCount:40, spread:70, origin:{y:0.6}, ticks:80 }), 900);
+  }
+  for(let i=0;i<30;i++){
+    setTimeout(()=>{
+      const p = document.createElement('div');
+      p.className='petal';
+      p.style.left = rand(0,100)+'vw';
+      p.style.setProperty('--drift', rand(-60,60)+'px');
+      p.style.animationDuration = rand(3.5,5.5)+'s';
+      document.body.appendChild(p);
+      setTimeout(()=>p.remove(), 5800);
+    }, i*80);
+  }
+
+  setTimeout(()=>{
+    puzzleContainer.style.opacity = '0';
+  }, 2000);
+
+  setTimeout(()=>{
+    overlay.classList.remove('show');
+    puzzleContainer.style.opacity = '';
+    puzzleContainer.style.transform = '';
+    puzzleContainer.style.filter = '';
+    showScreen('reveal-screen');
+  }, 3200);
+}
+
+/* =====================================================================
+   SECTION H — ENVELOPE + LETTER (3D glass)
+   ===================================================================== */
+let letterTiltBound = false;
+
+function bindLetterTilt(){
+  if(letterTiltBound) return;
+  letterTiltBound = true;
+  const glass = $('#letter-glass');
+  const stage = $('.letter-stage');
+  if(!glass || !stage) return;
+
+  stage.addEventListener('mousemove', (e)=>{
+    const rect = stage.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    glass.style.transform = `rotateY(${x * 14}deg) rotateX(${-y * 12}deg) translateZ(10px)`;
+  });
+  stage.addEventListener('mouseleave', ()=>{
+    glass.style.transform = 'rotateY(0deg) rotateX(0deg) translateZ(0)';
+  });
+
+  stage.addEventListener('touchmove', (e)=>{
+    if(!e.touches[0]) return;
+    const rect = stage.getBoundingClientRect();
+    const x = (e.touches[0].clientX - rect.left) / rect.width - 0.5;
+    const y = (e.touches[0].clientY - rect.top) / rect.height - 0.5;
+    glass.style.transform = `rotateY(${x * 10}deg) rotateX(${-y * 8}deg) translateZ(8px)`;
+  }, { passive:true });
+  stage.addEventListener('touchend', ()=>{
+    glass.style.transform = 'rotateY(0deg) rotateX(0deg) translateZ(0)';
+  });
+}
+
+function openLetter(){
+  $('#envelope').classList.add('opening');
+  setTimeout(()=>{
+    showScreen('letter-screen');
+    bindLetterTilt();
+    const glass = $('#letter-glass');
+    if(glass){
+      glass.style.animation = 'none';
+      void glass.offsetWidth;
+      glass.style.animation = '';
+    }
+  }, 400);
+
+  const body = $('#letter-body');
+  body.innerHTML = '';
+  const paragraphs = [
+    "এই ধাঁধার প্রতিটি টুকরো অবশেষে নিজের সঠিক জায়গা খুঁজে পেয়েছে...",
+    "ঠিক তেমনি, তোমার সঙ্গে কাটানো প্রতিটি মুহূর্ত আমার হৃদয়ের গভীরে নিজের জায়গা করে নিয়েছে।",
+    "জীবন আমাদের দিনগুলোকে যতই এলোমেলো করে দিক না কেন...",
+    "আমি প্রতিবারই তোমাকেই বেছে নেব।",
+    "তুমিই আমার আনন্দ, আমার প্রশান্তি, আমার সবচেয়ে প্রিয় মানুষ।",
+    "তুমি যেমন, ঠিক তেমন হয়েই আমার জীবনে থাকার জন্য তোমাকে ধন্যবাদ।",
+    "তোমার প্রতিটি হাসিই আমার কাছে পৃথিবীর সবচেয়ে প্রিয় দৃশ্য।",
+    "তোমার সঙ্গে প্রতিটি কথোপকথনই আমার কাছে একেকটি প্রিয় স্মৃতি হয়ে থাকে।",
+    "যদি আবারও কাউকে বেছে নেওয়ার সুযোগ পেতাম... তবুও আমি তোমাকেই বেছে নিতাম।",
+    "Again. Again. And forever. Coded With Love By Tamim For You ❤️"
+  ];
+  paragraphs.forEach((line, i)=>{
+    const p = document.createElement('p');
+    p.textContent = line;
+    p.style.animationDelay = (0.55 + i*0.22)+'s';
+    body.appendChild(p);
+  });
+}
+$('#open-letter-btn').addEventListener('click', openLetter);
+$('#envelope').addEventListener('click', openLetter);
+$('#envelope').addEventListener('keydown', (e)=>{ if(e.key==='Enter'||e.key===' ') openLetter(); });
+
+$('#close-letter-btn').addEventListener('click', ()=>{
+  const glass = $('#letter-glass');
+  if(glass) glass.style.animation = 'letterCloseOut .75s var(--ease-lux) forwards';
+  setTimeout(()=>{
+    showScreen('final-screen');
+    startFinalScene();
+  }, 650);
+});
+
+/* =====================================================================
+   SECTION I — FINAL SCENE: particles forming a fitted heart
+   ===================================================================== */
+function heartPoint(t){
+  return {
+    x: 16 * Math.pow(Math.sin(t), 3),
+    y: 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t)
+  };
+}
+
+function getHeartBounds(samples=360){
+  let minX=Infinity, maxX=-Infinity, minY=Infinity, maxY=-Infinity;
+  for(let i=0;i<samples;i++){
+    const {x,y} = heartPoint((i/samples)*Math.PI*2);
+    minX=Math.min(minX,x); maxX=Math.max(maxX,x);
+    minY=Math.min(minY,y); maxY=Math.max(maxY,y);
+  }
+  return { minX, maxX, minY, maxY, width:maxX-minX, height:maxY-minY };
+}
+
+let finalStarted=false;
+let finaleRevealed=false;
+
+function spawnFinaleSparkles(container){
+  if(!container) return;
+  const rect = container.getBoundingClientRect();
+  for(let i=0;i<20;i++){
+    setTimeout(()=>{
+      const s = document.createElement('div');
+      s.className = 'finale-sparkle';
+      s.style.left = rand(10, rect.width-10)+'px';
+      s.style.top = rand(10, rect.height-10)+'px';
+      s.style.setProperty('--sx', rand(-40,40)+'px');
+      s.style.setProperty('--sy', rand(-50,-10)+'px');
+      container.style.position = 'relative';
+      container.appendChild(s);
+      setTimeout(()=>s.remove(), 900);
+    }, i*60);
+  }
+}
+
+function revealFinaleCopy(){
+  if(finaleRevealed) return;
+  finaleRevealed = true;
+
+  const card = $('#finale-card');
+  const photoWrap = $('#final-photo-wrap');
+  const line1 = $('#finale-line1');
+  const line2 = $('#finale-line2');
+  const underline = $('#finale-underline');
+
+  setTimeout(()=> card?.classList.add('visible'), 200);
+  setTimeout(()=> photoWrap?.classList.add('visible'), 600);
+
+  const words = ['You','are','the','missing','piece','of','my','heart.'];
+  const highlights = ['missing','piece','heart.'];
+  if(line1){
+    line1.innerHTML = '';
+    words.forEach((word, i)=>{
+      const span = document.createElement('span');
+      span.className = 'finale-word' + (highlights.includes(word) ? ' highlight' : '');
+      span.textContent = word + '\u00a0';
+      span.style.animationDelay = (0.9 + i * 0.14) + 's';
+      line1.appendChild(span);
+    });
+  }
+
+  setTimeout(()=> underline?.classList.add('drawn'), 2000);
+  setTimeout(()=>{
+    line2?.classList.add('visible');
+    spawnFinaleSparkles(card);
+    if(window.confetti){
+      window.confetti({ particleCount:50, spread:60, origin:{y:0.75,x:0.5}, colors:['#ff5e9e','#f0c987','#ffffff'] });
+    }
+  }, 2300);
+}
+
+function startFinalScene(){
+  if(finalStarted) return;
+  finalStarted=true;
+  const canvas = $('#heart-canvas');
+  const ctx = canvas.getContext('2d');
+  const copyEl = $('.final-copy');
+
+  function fit(){
+    canvas.width = innerWidth;
+    canvas.height = innerHeight;
+  }
+  fit();
+  window.addEventListener('resize', ()=>{
+    fit();
+    computeLayout();
+    particles.forEach((p, i)=>{
+      const pt = toScreen((i/N)*Math.PI*2);
+      p.tx = pt.x;
+      p.ty = pt.y;
+    });
+  });
+
+  let layout = {};
+  function computeLayout(){
+    const bounds = getHeartBounds();
+    const copyH = copyEl ? Math.max(copyEl.offsetHeight, innerHeight * 0.32) + 24 : innerHeight * 0.32;
+    const padX = innerWidth * 0.07;
+    const padY = innerHeight * 0.05;
+    const availW = innerWidth - padX * 2;
+    const availH = innerHeight - copyH - padY;
+    const scale = Math.min(availW / bounds.width, availH / bounds.height) * 0.88;
+    const cx = innerWidth / 2;
+    const cy = padY + availH * 0.48;
+    layout = { bounds, scale, cx, cy };
+  }
+  computeLayout();
+
+  const N = 280;
+  function toScreen(t){
+    const p = heartPoint(t);
+    const { bounds, scale, cx, cy } = layout;
+    const hx = (bounds.minX + bounds.maxX) / 2;
+    const hy = (bounds.minY + bounds.maxY) / 2;
+    return {
+      x: cx + (p.x - hx) * scale,
+      y: cy - (p.y - hy) * scale
+    };
+  }
+
+  const targets = Array.from({length:N}, (_,i)=>{
+    const pt = toScreen((i/N)*Math.PI*2);
+    return { x: pt.x, y: pt.y };
+  });
+
+  const particles = targets.map(t=>({
+    x: rand(0, innerWidth), y: rand(0, innerHeight),
+    tx: t.x, ty: t.y,
+    hue: rand(328, 350), size: rand(2.2, 4.5),
+    delay: rand(0, 0.5), arrived: false
+  }));
+
+  let startTime = performance.now();
+  let heartFormed = false;
+  let finaleTriggered = false;
+
+  function animate(now){
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if(!heartFormed){
+      const arrivedCount = particles.filter(p=>p.arrived).length;
+      if(arrivedCount >= particles.length * 0.92){
+        heartFormed = true;
+        if(!finaleTriggered){
+          finaleTriggered = true;
+          setTimeout(revealFinaleCopy, 400);
+        }
+      }
+    }
+
+    const elapsed = (now - startTime) / 1000;
+    const beat = heartFormed ? 1 + Math.sin(now * 0.0035) * 0.022 : 1;
+
+    particles.forEach(p=>{
+      const localT = Math.max(0, elapsed - p.delay);
+      const ease = 1 - Math.pow(1 - Math.min(1, localT * 1.2), 3);
+      const speed = 0.05 + ease * 0.1;
+      p.x += (p.tx - p.x) * speed;
+      p.y += (p.ty - p.y) * speed;
+      if(Math.hypot(p.tx - p.x, p.ty - p.y) < 1.5) p.arrived = true;
+
+      const pulse = heartFormed ? Math.sin(now * 0.003 + p.hue) * 0.35 : 0;
+      const alpha = p.arrived ? 0.65 + pulse : 0.88;
+      const size = p.size + (heartFormed ? Math.sin(now * 0.004 + p.hue) * 0.5 : 0);
+
+      const dx = p.x - layout.cx;
+      const dy = p.y - layout.cy;
+      const drawX = layout.cx + dx * beat;
+      const drawY = layout.cy + dy * beat;
+
+      ctx.beginPath();
+      ctx.fillStyle = `hsla(${p.hue}, 88%, 74%, ${alpha})`;
+      ctx.shadowColor = 'rgba(255,120,170,0.85)';
+      ctx.shadowBlur = heartFormed ? 18 : 9;
+      ctx.arc(drawX, drawY, size, 0, Math.PI*2);
+      ctx.fill();
+    });
+
+    if(heartFormed){
+      ctx.shadowBlur = 0;
+      const glow = ctx.createRadialGradient(layout.cx, layout.cy, 0, layout.cx, layout.cy, layout.bounds.width * layout.scale * 0.55);
+      glow.addColorStop(0, 'rgba(255,120,170,0.12)');
+      glow.addColorStop(1, 'rgba(255,120,170,0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    requestAnimationFrame(animate);
+  }
+  requestAnimationFrame(animate);
+}
+
+/* =====================================================================
+   SECTION J — MUSIC TOGGLE (graceful failure if music.mp3 is absent)
+   ===================================================================== */
+const musicBtn = $('#music-toggle');
+const bgMusic = $('#bg-music');
+let musicPlaying = false;
+bgMusic.volume = 0.45;
+bgMusic.addEventListener('error', ()=>{ /* file missing — stay silent, no console noise to the user */ });
+
+musicBtn.addEventListener('click', ()=>{
+  if(!musicPlaying){
+    bgMusic.play().then(()=>{
+      musicPlaying = true;
+      musicBtn.textContent = '🔊';
+    }).catch(()=>{ /* file missing or blocked — fail gracefully */ musicBtn.textContent='🔇'; });
+  } else {
+    bgMusic.pause();
+    musicPlaying = false;
+    musicBtn.textContent = '🔇';
+  }
+});
+</script>
+</body>
+</html>
